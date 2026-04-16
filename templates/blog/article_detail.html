@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ article.title }} - Nexus Press{% endblock %}
+
+{% block content %}
+<!-- 文章头部 -->
+<div class="card mb-4">
+    {% if article.cover_image %}
+        <img src="{{ article.cover_image.url }}" class="card-img-top" style="max-height: 400px; object-fit: cover;" alt="{{ article.title }}">
+    {% endif %}
+    <div class="card-body p-4">
+        <div class="mb-3">
+            {% if article.category %}
+                <a href="{{ article.category.get_absolute_url }}" class="badge bg-secondary text-decoration-none me-2">
+                    <i class="bi bi-folder me-1"></i>{{ article.category.name }}
+                </a>
+            {% endif %}
+            {% if article.is_top %}
+                <span class="badge bg-danger"><i class="bi bi-pin-angle me-1"></i>置顶</span>
+            {% endif %}
+        </div>
+        
+        <h1 class="card-title mb-4">{{ article.title }}</h1>
+        
+        <div class="d-flex justify-content-between align-items-center mb-4 text-muted">
+            <div class="d-flex align-items-center">
+                <div class="comment-avatar me-2" style="width: 40px; height: 40px;">
+                    {{ article.author.username|first|upper }}
+                </div>
+                <div>
+                    <div class="fw-medium">{{ article.author.username }}</div>
+                    <small>发布于 {{ article.published_at|date:"Y年m月d日 H:i" }}</small>
+                </div>
+            </div>
+            <div class="text-end">
+                <div><i class="bi bi-eye me-1"></i>{{ article.views }} 阅读</div>
+                <div><i class="bi bi-chat me-1"></i>{{ comment_count }} 评论</div>
+            </div>
+        </div>
+        
+        {% if article.tags.all %}
+        <div class="mb-4">
+            {% for tag in article.tags.all %}
+                <a href="{{ tag.get_absolute_url }}" class="badge-tag me-2">{{ tag.name }}</a>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <!-- 文章内容 -->
+        <div class="article-content" style="line-height: 1.8; font-size: 1.05rem;">
+            {{ article.content|linebreaks }}
+        </div>
+        
+        <!-- 编辑删除按钮 -->
+        {% if user.is_authenticated and user == article.author %}
+        <div class="mt-4 pt-4 border-top">
+            <a href="{% url 'article_update' article.slug %}" class="btn btn-outline-primary me-2">
+                <i class="bi bi-pencil me-1"></i>编辑
+            </a>
+            <a href="{% url 'article_delete' article.slug %}" class="btn btn-outline-danger">
+                <i class="bi bi-trash me-1"></i>删除
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 上一篇/下一篇 -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        {% if prev_article %}
+        <div class="card h-100">
+            <div class="card-body">
+                <small class="text-muted"><i class="bi bi-arrow-left me-1"></i>上一篇</small>
+                <h6 class="card-title mt-2">
+                    <a href="{{ prev_article.get_absolute_url }}" class="article-title">{{ prev_article.title }}</a>
+                </h6>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    <div class="col-md-6">
+        {% if next_article %}
+        <div class="card h-100">
+            <div class="card-body text-end">
+                <small class="text-muted">下一篇<i class="bi bi-arrow-right ms-1"></i></small>
+                <h6 class="card-title mt-2">
+                    <a href="{{ next_article.get_absolute_url }}" class="article-title">{{ next_article.title }}</a>
+                </h6>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 相关文章 -->
+{% if related_articles %}
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="sidebar-title">相关文章</h5>
+        <div class="row">
+            {% for related in related_articles %}
+            <div class="col-md-6 mb-3">
+                <div class="d-flex">
+                    {% if related.cover_image %}
+                        <img src="{{ related.cover_image.url }}" class="rounded me-3" style="width: 80px; height: 60px; object-fit: cover;" alt="">
+                    {% else %}
+                        <div class="rounded me-3 bg-light d-flex align-items-center justify-content-center" style="width: 80px; height: 60px;">
+                            <i class="bi bi-image text-muted"></i>
+                        </div>
+                    {% endif %}
+                    <div>
+                        <h6 class="mb-1">
+                            <a href="{{ related.get_absolute_url }}" class="article-title">{{ related.title }}</a>
+                        </h6>
+                        <small class="text-muted">{{ related.views }} 阅读</small>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 评论区 -->
+<div class="card">
+    <div class="card-body">
+        <h5 class="sidebar-title">
+            <i class="bi bi-chat-dots me-2"></i>评论 ({{ comment_count }})
+        </h5>
+        
+        <!-- 评论表单 -->
+        {% if user.is_authenticated %}
+        <div class="comment-box mb-4">
+            <form method="post" action="{% url 'comment_create' article.slug %}">
+                {% csrf_token %}
+                <div class="mb-3">
+                    {{ comment_form.content }}
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-send me-1"></i>发表评论
+                </button>
+            </form>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle me-2"></i>
+            请 <a href="{% url 'login' %}" class="alert-link">登录</a> 后发表评论
+        </div>
+        {% endif %}
+        
+        <!-- 评论列表 -->
+        {% if comments %}
+            {% for comment in comments %}
+            <div class="comment-box" id="comment-{{ comment.id }}">
+                <div class="comment-header">
+                    <div class="comment-avatar">
+                        {{ comment.author.username|first|upper }}
+                    </div>
+                    <div>
+                        <div class="fw-medium">{{ comment.author.username }}</div>
+                        <small class="text-muted">{{ comment.created_at|date:"Y-m-d H:i" }}</small>
+                    </div>
+                </div>
+                <div class="comment-content">
+                    {{ comment.content|linebreaks }}
+                </div>
+                {% if user.is_authenticated %}
+                <div class="mt-2">
+                    <a href="{% url 'comment_reply' article.slug comment.id %}" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-reply me-1"></i>回复
+                    </a>
+                </div>
+                {% endif %}
+                
+                <!-- 回复列表 -->
+                {% if comment.replies.all %}
+                <div class="reply-box">
+                    {% for reply in comment.replies.all %}
+                        {% if reply.is_approved %}
+                        <div class="mb-3" id="comment-{{ reply.id }}">
+                            <div class="comment-header">
+                                <div class="comment-avatar" style="width: 32px; height: 32px; font-size: 0.8rem;">
+                                    {{ reply.author.username|first|upper }}
+                                </div>
+                                <div>
+                                    <div class="fw-medium" style="font-size: 0.9rem;">{{ reply.author.username }}</div>
+                                    <small class="text-muted">{{ reply.created_at|date:"Y-m-d H:i" }}</small>
+                                </div>
+                            </div>
+                            <div class="comment-content" style="font-size: 0.9rem;">
+                                {{ reply.content|linebreaks }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="text-center py-4">
+                <i class="bi bi-chat-square-text text-muted" style="font-size: 3rem;"></i>
+                <p class="text-muted mt-2">暂无评论，快来抢沙发吧！</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
