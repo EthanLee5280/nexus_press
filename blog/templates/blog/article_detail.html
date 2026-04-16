@@ -1,0 +1,171 @@
+{% extends 'blog/base.html' %}
+
+{% block title %}{{ article.title }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <article class="card mb-4">
+            <div class="card-body">
+                <h1 class="card-title mb-3">{{ article.title }}</h1>
+                
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    {% if article.category %}
+                    <a href="{% url 'blog:category_articles' article.category.pk %}" class="category-badge">
+                        <i class="bi bi-folder"></i> {{ article.category.name }}
+                    </a>
+                    {% endif %}
+                    {% for tag in article.tags.all %}
+                    <a href="{% url 'blog:tag_articles' tag.pk %}" class="tag-badge">
+                        <i class="bi bi-tag"></i> {{ tag.name }}
+                    </a>
+                    {% endfor %}
+                </div>
+                
+                <div class="d-flex justify-content-between align-items-center text-muted mb-4 pb-3 border-bottom">
+                    <div>
+                        <i class="bi bi-person"></i> {{ article.author.username }} · 
+                        <i class="bi bi-clock"></i> {{ article.created_at|date:"Y-m-d H:i" }}
+                        {% if article.updated_at != article.created_at %}
+                        <span class="ms-2"><i class="bi bi-pencil"></i> 更新于 {{ article.updated_at|date:"Y-m-d H:i" }}</span>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <i class="bi bi-eye"></i> {{ article.views }} 阅读
+                    </div>
+                </div>
+                
+                <div class="article-content">
+                    {{ article.content|linebreaks }}
+                </div>
+                
+                {% if user.is_authenticated and user.profile.is_admin or user == article.author %}
+                <div class="mt-4 pt-3 border-top">
+                    <a href="{% url 'blog:article_update' article.pk %}" class="btn btn-outline-primary me-2">
+                        <i class="bi bi-pencil"></i> 编辑
+                    </a>
+                    <a href="{% url 'blog:article_delete' article.pk %}" class="btn btn-outline-danger">
+                        <i class="bi bi-trash"></i> 删除
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </article>
+        
+        <section class="card mb-4">
+            <div class="card-body">
+                <h4 class="mb-4"><i class="bi bi-chat-dots"></i> 评论区 ({{ article.comments.count }})</h4>
+                
+                {% if user.is_authenticated %}
+                <form method="post" class="mb-4">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <textarea name="content" class="form-control" rows="3" placeholder="写下你的评论..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send"></i> 发表评论
+                    </button>
+                </form>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> 请先 <a href="{% url 'blog:login' %}?next={{ request.path }}">登录</a> 后发表评论
+                </div>
+                {% endif %}
+                
+                <div class="comments-section">
+                    {% for comment in comments %}
+                    <div class="comment-card card mb-3">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <strong><i class="bi bi-person-circle"></i> {{ comment.author.username }}</strong>
+                                    <small class="text-muted ms-2">{{ comment.created_at|date:"Y-m-d H:i" }}</small>
+                                </div>
+                                {% if user.is_authenticated %}
+                                <button class="btn btn-sm btn-outline-secondary reply-btn" data-comment-id="{{ comment.id }}">
+                                    <i class="bi bi-reply"></i> 回复
+                                </button>
+                                {% endif %}
+                            </div>
+                            <p class="mt-2 mb-0">{{ comment.content }}</p>
+                            
+                            {% for reply in comment.replies.all %}
+                            <div class="comment-reply card mt-3 ms-4">
+                                <div class="card-body py-2">
+                                    <div>
+                                        <strong><i class="bi bi-person-circle"></i> {{ reply.author.username }}</strong>
+                                        <small class="text-muted ms-2">{{ reply.created_at|date:"Y-m-d H:i" }}</small>
+                                    </div>
+                                    <p class="mt-2 mb-0">{{ reply.content }}</p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center text-muted py-4">
+                        <i class="bi bi-chat-square-text" style="font-size: 2rem;"></i>
+                        <p class="mt-2">暂无评论，快来抢沙发吧！</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card sidebar-card">
+            <div class="card-body">
+                <h5><i class="bi bi-info-circle"></i> 文章信息</h5>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item">
+                        <strong>作者：</strong>{{ article.author.username }}
+                    </li>
+                    <li class="list-group-item">
+                        <strong>发布时间：</strong>{{ article.created_at|date:"Y-m-d" }}
+                    </li>
+                    <li class="list-group-item">
+                        <strong>阅读量：</strong>{{ article.views }}
+                    </li>
+                    <li class="list-group-item">
+                        <strong>评论数：</strong>{{ article.comments.count }}
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="replyModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">回复评论</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <input type="hidden" name="parent_id" id="parent_id">
+                    <textarea name="content" class="form-control" rows="3" placeholder="写下你的回复..." required></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">发送回复</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.reply-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.getElementById('parent_id').value = this.dataset.commentId;
+        new bootstrap.Modal(document.getElementById('replyModal')).show();
+    });
+});
+</script>
+{% endblock %}

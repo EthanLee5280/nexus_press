@@ -20,7 +20,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-grlzy*7$ednrqm!bhzwrmlay#oavq&rxgxgl=^)7pkqc_z0#u0'
+SECRET_KEY = 'django-insecure-sv55jtoq&!yxfcfz!jjj!@2q6k5=9wnic!^%l8p=q^07@1lxfo'
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -117,8 +117,9 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
-LOGIN_REDIRECT_URL = 'article_list'
-LOGOUT_REDIRECT_URL = 'article_list'
-MESSAGE_TAGS = {
-    40: 'danger',
-}
+LOGIN_URL = '/login/'
+LOGIN_REDIRECT_URL = '/'
+LOGOUT_REDIRECT_URL = '/'
+
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
