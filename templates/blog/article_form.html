@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if action == 'create' %}写文章{% else %}编辑文章{% endif %} - Nexus Press{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-body p-4">
+        <h4 class="sidebar-title mb-4">
+            {% if action == 'create' %}
+                <i class="bi bi-plus-circle me-2"></i>写文章
+            {% else %}
+                <i class="bi bi-pencil me-2"></i>编辑文章
+            {% endif %}
+        </h4>
+        
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            <div class="mb-3">
+                <label for="{{ form.title.id_for_label }}" class="form-label">标题</label>
+                {{ form.title }}
+                {% if form.title.errors %}
+                    <div class="text-danger small">{{ form.title.errors }}</div>
+                {% endif %}
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.category.id_for_label }}" class="form-label">分类</label>
+                    {{ form.category }}
+                    {% if form.category.errors %}
+                        <div class="text-danger small">{{ form.category.errors }}</div>
+                    {% endif %}
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.status.id_for_label }}" class="form-label">状态</label>
+                    {{ form.status }}
+                    {% if form.status.errors %}
+                        <div class="text-danger small">{{ form.status.errors }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="{{ form.tags.id_for_label }}" class="form-label">标签 (按住Ctrl多选)</label>
+                {{ form.tags }}
+                {% if form.tags.errors %}
+                    <div class="text-danger small">{{ form.tags.errors }}</div>
+                {% endif %}
+            </div>
+            
+            <div class="mb-3">
+                <label for="{{ form.cover_image.id_for_label }}" class="form-label">封面图</label>
+                {{ form.cover_image }}
+                {% if form.cover_image.errors %}
+                    <div class="text-danger small">{{ form.cover_image.errors }}</div>
+                {% endif %}
+                {% if article and article.cover_image %}
+                    <div class="mt-2">
+                        <img src="{{ article.cover_image.url }}" alt="当前封面" style="max-height: 150px;" class="rounded">
+                    </div>
+                {% endif %}
+            </div>
+            
+            <div class="mb-3">
+                <label for="{{ form.excerpt.id_for_label }}" class="form-label">摘要</label>
+                {{ form.excerpt }}
+                {% if form.excerpt.errors %}
+                    <div class="text-danger small">{{ form.excerpt.errors }}</div>
+                {% endif %}
+            </div>
+            
+            <div class="mb-3">
+                <label for="{{ form.content.id_for_label }}" class="form-label">内容</label>
+                {{ form.content }}
+                {% if form.content.errors %}
+                    <div class="text-danger small">{{ form.content.errors }}</div>
+                {% endif %}
+            </div>
+            
+            <div class="mb-4 form-check">
+                {{ form.is_top }}
+                <label class="form-check-label" for="{{ form.is_top.id_for_label }}">
+                    置顶文章
+                </label>
+            </div>
+            
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i>保存
+                </button>
+                <a href="{% url 'home' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-lg me-1"></i>取消
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
